@@ -151,8 +151,6 @@ This paid off enormously over the years as the application was deployed to many 
 
 It's not hopeless - you can achieve an easy-to-work-with schema - as long as your team is on board, you leave things better than you found them when working in an area of the schema.
 
-This is something I'm still working on!  I got super-excited to learn more after listening to Neal Ford's *Continuous Delivery: Infrastructure and Data* talk at Uberconf, and am following his recommendation to read [Refactoring Databases: Evolutionary Database Design](https://www.amazon.com/gp/product/0321774515/ref=as_li_tl?ie=UTF8&camp=1789&creative=9325&creativeASIN=0321774515&linkCode=as2&tag=josduf-20&linkId=5983034458d49f14545009fbc8d5b31f).
-
 # In conclusion
 
 Your application is defined by its schema and the queries you use to interact with it.  Embrace it!  Keep it simple!  It will pay off.
