@@ -20,6 +20,6 @@ Try playing with a metronome some time and get an idea of how difficult you are 
 
 ---
 
-P.S. It doesn't have to be a click track, I ground my hours playing along with albums, the point is to get good at playing with someone who can't hear you.
+*P.S. It doesn't have to be a click track, I ground my hours playing along with albums, the point is to get good at playing with someone who can't hear you.*
 
-P.P.S. If you start to feel like you're doing a decent job rhythm-wise, record yourself playing so you can hear the click track/original song together with your playing, and you'll realize how much you miss that you don't notice in the moment.
+*P.P.S. If you start to feel like you're doing a decent job rhythm-wise, record yourself playing so you can hear the click track/original song together with your playing, and you'll realize how much you miss that you don't notice in the moment.*
