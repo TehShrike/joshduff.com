@@ -1,0 +1,9 @@
+---
+format: rss
+title: Josh Duff .com
+---
+<feed:channel>
+{{#each $utils.posts($pages) as post}}
+<feed:item href="{{ post.path }}" title="{{ post.title }}" date="{{ post.params.date }}" author="Josh" summary="{{ post.summary }}" content="{{ post.params.content }}" />
+{{/each}}
+</feed:channel>

@@ -1,0 +1,31 @@
+{{! The posts with "series: how_i_think_about_software" in their frontmatter, oldest first }}
+{{#var series = $utils.posts($pages).filter(post => post.params.series === 'how_i_think_about_software').reverse()}}
+<style>
+.series {
+	border: 2px solid gray;
+	border-radius: 5px;
+	padding: 16px;
+	font-size: 80%;
+	display: flex;
+	flex-direction: column;
+	gap: 16px;
+	text-align: center;
+}
+</style>
+
+<div class=series>
+	<p>This post is part of a series on how I think about software.</p>
+
+	<p>If this resonated with you, you should <a href="mailto:me@JoshDuff.com">reach out to me to let me know</a>, maybe we can work together some day.</p>
+
+	<p>
+		{{#each series as (post, i)}}
+			{{#if i > 0}} • {{/if}}
+			{{#if post.path === $page.path}}
+				<strong>{{ post.title }}</strong>
+			{{#else}}
+				<a href="{{ post.path }}">{{ post.title }}</a>
+			{{/if}}
+		{{/each}}
+	</p>
+</div>

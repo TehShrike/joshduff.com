@@ -2,6 +2,7 @@
 title: The joy of inventory software
 date: "2025-04-09T16:29:53.129Z"
 summary: Reality has a surprising amount of detail
+series: how_i_think_about_software
 ---
 
 The purpose of inventory software is to take something about the world and represent it in a database so the people who care (like the people who own the things, or the people responsible for selling them) can look it up easily.
@@ -31,5 +32,3 @@ You can't make all complications disappear with software, but by iterating and t
 ---
 
 *The subhead is a nod to [this excellent post](http://johnsalvatier.org/blog/2017/reality-has-a-surprising-amount-of-detail)*
-
-::how_i_think_about_software::

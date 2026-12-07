@@ -1,0 +1,24 @@
+{{#partial src="header"}}
+
+<main>
+	{{{ $page.content }}}
+
+	{{#if $page.params.series === 'how_i_think_about_software'}}
+		{{#partial src="how_i_think_about_software"}}
+	{{/if}}
+</main>
+
+<hr>
+
+<footer>
+	<a href="/">More posts</a>
+
+	<a
+		class=edit_post_link
+		href="https://github.com/TehShrike/joshduff.com/edit/master/content{{ $page.path.replace(/\.html$/, '.md') }}"
+		target=_blank
+		rel="external noreferrer"
+	>
+		Edit
+	</a>
+</footer>

@@ -1,0 +1,38 @@
+---
+title: Josh Duff
+---
+
+<div>
+	<a rel="me" href="https://github.com/TehShrike/">Github</a> • <a rel="me" href="https://twitter.com/TehShrike">Twitter</a> • <a rel="me" href="https://www.linkedin.com/in/joshduff/">LinkedIn</a> • <a rel="me" href="https://resume.joshduff.com/">Resume</a> • <a rel="me" href="mailto:me@JoshDuff.com">Email</a>
+</div>
+
+<hr>
+
+My posts are either about making software or personal reflection.  Or both.
+
+<div class=top_posts_area>
+
+<h2>Top posts</h2>
+
+<div class=top_posts>
+
+{{#partial src="highlight_box" href="/2022-02-07-eschatology-of-software.html" label="Software" title="Eschatology of software" summary="My worldview of code"}}
+{{#partial src="highlight_box" href="/2024-07-18-communication-culture.html" label="Software?" title="Communication culture" summary="There's a discussion style spectrum that I haven't seen many people talk about"}}
+{{#partial src="highlight_box" href="/2022-10-01-appendix-experience.html" label="Personal" title="My appendix experience" summary="My appendectomy felt kind of surreal so I wrote it down"}}
+
+</div>
+
+</div>
+
+<h2>All posts</h2>
+
+<ol class=post_list>
+	{{#each $utils.posts($pages) as post}}
+		<li>
+			<a href="{{ post.path }}">
+				{{ post.title }}
+			</a>
+			<div class=summary>{{ post.summary }}</div>
+		</li>
+	{{/each}}
+</ol>

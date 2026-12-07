@@ -1,6 +1,6 @@
 ---
 title: Why play with a metronome
-date: "2026-12-07T15:02:35.455"
+date: "2026-12-07T15:02:35.455Z"
 summary: It's not to improve your innate sense of timing
 ---
 

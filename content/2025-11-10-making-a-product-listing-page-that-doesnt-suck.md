@@ -2,6 +2,7 @@
 title: On making a product listing page that doesn't suck
 date: "2025-11-10T15:56:24.109Z"
 summary: My potentially transgressive design sensibilities
+series: how_i_think_about_software
 ---
 
 I am blessed and cursed by an awareness of all the little frictions that get in my way when I use software.
@@ -83,5 +84,3 @@ The product listing names are generated dynamically with the differentiating fea
 And above all, the list updates instantly with every click.
 
 This is the kind of design I care about, and it seems rare.  It's easier to build software that looks aesthetically pleasing in Figma than it is something well built for purpose.
-
-::how_i_think_about_software::

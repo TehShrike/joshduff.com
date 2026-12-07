@@ -2,6 +2,14 @@ This repository contains the code and the content that make up my home page, [jo
 
 The content is in [/content](https://github.com/TehShrike/joshduff.com/tree/master/content).
 
-The code that displays the content is [Noddity]([http://noddity.com](https://github.com/TehShrike/noddity)).
+The code that turns the content into a site is [bongo](https://bongo.build).  Every push to `master` builds the site and deploys it to GitHub Pages.
+
+To work on it locally, you need Node 24 or later and [pnpm](https://pnpm.io):
+
+```sh
+pnpm install
+pnpm dev    # serve the site at http://localhost:3000/ and rebuild on changes
+pnpm build  # write the site to public/
+```
 
 All content is licensed [WTFPL](http://wtfpl2.com/).

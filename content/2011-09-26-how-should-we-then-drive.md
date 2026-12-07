@@ -1,7 +1,9 @@
+---
 title: How Should We Then Drive?
 date: 2011-09-26T02:00:00-06:00
 categories: opinion
 summary: Christians should drive differently
+---
 
 _Inside joke: the title of this post is a reference to [a book](http://en.wikipedia.org/wiki/How_Should_We_Then_Live%3F) I have never actually read_
 
