@@ -3,12 +3,6 @@
 	box-sizing: border-box;
 }
 
-/* A quick pair of taps is a double tap, which zooms the page on a phone, and nothing here needs to zoom or scroll.
-   This is set on every element and not only on html, so that no part of the page is left where it can. */
-* {
-	touch-action: none;
-}
-
 body {
 	--edge: 12px;
 	--strip: 48px;
@@ -101,6 +95,13 @@ body {
 	-webkit-user-select: none;
 	-webkit-touch-callout: none;
 	-webkit-tap-highlight-color: transparent;
+}
+
+/* A quick pair of taps is a double tap, which zooms the page on a phone. A touch in the pad is a tap and
+   nothing else. It is set on what is inside the pad too, and the rest of the page is left alone. */
+#pad,
+#pad * {
+	touch-action: none;
 }
 
 /* The flash and the label are only for looking at. A touch anywhere in the pad lands on the pad itself,

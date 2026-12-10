@@ -111,8 +111,11 @@ document.addEventListener('keydown', event => {
 	tap(event)
 })
 
-// A quick pair of taps is a double tap, and a phone zooms in on one. touch-action: none in style.css
-// is meant to stop that and did not on a real phone, so this cancels the touch itself, which stops
-// every gesture the browser would make of it. The pointerdown has already fired by then.
-// A listener on document has to ask for passive: false to be allowed to cancel.
-document.addEventListener('touchstart', event => event.preventDefault(), { passive: false })
+// Tapping the pad must never zoom the page, and a quick pair of taps is a double tap. touch-action: none
+// in style.css is meant to see to that and does not always, in Safari on an iPhone. So the pad also cancels:
+// - each touch as it starts and as it ends, so that Safari makes no tap of it, and so no double tap
+// - gesturestart and gesturechange, which only Safari has, and which are how it reports a pinch
+// The pointerdown has already fired by then. Touches on the rest of the page are left alone.
+for (const type of [ 'touchstart', 'touchend', 'gesturestart', 'gesturechange' ]) {
+	pad.addEventListener(type, event => event.preventDefault(), { passive: false })
+}
