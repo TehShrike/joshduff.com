@@ -19,11 +19,50 @@ body {
 	font-variant-numeric: tabular-nums;
 }
 
-/* The padding above is as tall as the intervals below, so the tempo is centered in the top half */
+/* The switch above is as tall as the intervals below, so the tempo is centered in the top half */
 .readout {
 	display: grid;
-	grid-template-rows: minmax(0, 1fr) var(--strip);
-	padding-top: var(--strip);
+	grid-template-rows: var(--strip) minmax(0, 1fr) var(--strip);
+}
+
+/* Two radio buttons drawn as two rectangles, which share the width of the window */
+#algorithm {
+	display: grid;
+	grid-template-columns: 1fr 1fr;
+}
+
+#algorithm label {
+	display: grid;
+	place-items: center;
+
+	color: #666;
+	background-color: #e8e8e8;
+	cursor: pointer;
+
+	font-size: 0.875rem;
+	font-weight: 700;
+	text-transform: uppercase;
+	letter-spacing: 0.2em;
+	/* The spacing also follows the last letter, which would put the word left of center */
+	padding-left: 0.2em;
+
+	user-select: none;
+	-webkit-user-select: none;
+	-webkit-tap-highlight-color: transparent;
+	/* A second tap soon after the first must not zoom the page */
+	touch-action: manipulation;
+}
+
+#algorithm label:has(:checked) {
+	color: #fff;
+	background-color: #111;
+}
+
+/* The rectangle is the button. The input is still there for the keyboard and for screen readers. */
+#algorithm input {
+	position: absolute;
+	opacity: 0;
+	pointer-events: none;
 }
 
 .tempo {

@@ -9,6 +9,11 @@
 
 	<body>
 		<section class="readout">
+			<div id="algorithm" role="radiogroup" aria-label="How the tempo is worked out">
+				<label><input type="radio" name="algorithm" value="live" checked>Live</label>
+				<label><input type="radio" name="algorithm" value="steady">Steady</label>
+			</div>
+
 			<div class="tempo">
 				<output id="bpm"></output>
 				<span class="unit">BPM</span>
