@@ -83,6 +83,12 @@ const tap = event => {
 	tapsUntilLabelIsGone = Math.max(0, tapsUntilLabelIsGone - 1)
 	pad.style.setProperty('--label-opacity', tapsUntilLabelIsGone / INTERVAL_COUNT)
 
+	// An experiment: once the label cannot be seen it is taken out of the page as well,
+	// to find out whether it is what lets a double tap zoom on a phone
+	if (tapsUntilLabelIsGone === 0) {
+		pad.querySelectorAll('.hint').forEach(hint => hint.remove())
+	}
+
 	flashLayer.animate({ opacity: [ 1, 0 ] }, FLASH_MS)
 	render()
 }
