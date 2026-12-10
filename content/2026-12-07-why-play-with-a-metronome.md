@@ -12,7 +12,7 @@ Practicing with a click track is useful because the click track is a cold, unfee
 
 Constantly adjusting yourself to a beat set by something outside of yourself is the actual skill that will make you a good bandmate.  Your bpm can drift around a good bit as long as you're all locked in to each other.
 
-Someone whose only practice is playing alone is nearly impossible to play with.  I've played with guitarists who had obviously only noodled around by themselves who were incapable of staying near others, no matter how hard the band worked to accommodate them.
+Someone whose only practice is playing alone is nearly impossible to play with.  I've played with musicians who had obviously only noodled around by themselves who were incapable of staying near others, no matter how hard the band worked to accommodate them.
 
 Most musicians who aspire to play with others can stay at least close to other musicians in a song, but are often pretty bad at it – which means their bandmates are having to work hard to adjust to them, and won't be able to play anything very complex while holding the beat together.
 
