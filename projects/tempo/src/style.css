@@ -1,6 +1,140 @@
+* {
+	margin: 0;
+	box-sizing: border-box;
+}
+
 body {
+	--edge: 12px;
+	--strip: 48px;
+
+	height: 100dvh;
+	display: grid;
+	/* minmax(0, 1fr) keeps the two halves equal whatever is inside them */
+	grid-template-rows: minmax(0, 1fr) minmax(0, 1fr);
+	overflow: hidden;
+
+	color: #000;
+	background-color: #fff;
 	font-family: system-ui, sans-serif;
-	max-width: 40rem;
-	margin: 2rem auto;
-	padding: 0 1rem;
+	font-variant-numeric: tabular-nums;
+}
+
+/* The padding above is as tall as the intervals below, so the tempo is centered in the top half */
+.readout {
+	display: grid;
+	grid-template-rows: minmax(0, 1fr) var(--strip);
+	padding-top: var(--strip);
+}
+
+.tempo {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	justify-content: center;
+
+	/* Lets the number below size itself to this box, in cqw and cqh */
+	container-type: size;
+}
+
+/* As big as the box allows, with room left under it for the unit */
+#bpm {
+	font-size: clamp(2.5rem, min(30cqw, 65cqh), 16rem);
+	font-weight: 700;
+	line-height: 1;
+}
+
+/* The unit shows only beside a tempo */
+#bpm:empty + .unit {
+	visibility: hidden;
+}
+
+/* main.js adds the class on a tap that starts a measurement, when there is no tempo to show yet */
+#bpm.waiting::before {
+	content: "…";
+	font-weight: 200;
+	opacity: 0.25;
+}
+
+.unit {
+	font-size: 0.875rem;
+	letter-spacing: 0.2em;
+	/* The spacing also follows the last letter, which would put the word left of center */
+	margin-right: -0.2em;
+	color: #666;
+}
+
+/* The newest interval is first in the list, so a reversed row puts it at the right edge
+   and lets the oldest ones run off the left */
+#intervals {
+	display: flex;
+	flex-direction: row-reverse;
+	align-items: center;
+	gap: 0.75em;
+	overflow: hidden;
+
+	padding: 0 var(--edge);
+	list-style: none;
+	font-size: 1.125rem;
+}
+
+#intervals li {
+	flex-shrink: 0;
+}
+
+#pad {
+	position: relative;
+	display: grid;
+	place-items: center;
+
+	color: #8a8a8a;
+	background-color: #111;
+	cursor: pointer;
+
+	/* A tap must not scroll, zoom, select text or bring up a menu */
+	touch-action: none;
+	user-select: none;
+	-webkit-user-select: none;
+	-webkit-touch-callout: none;
+	-webkit-tap-highlight-color: transparent;
+}
+
+#flash {
+	position: absolute;
+	inset: 0;
+	background-color: #8a8a8a;
+	opacity: 0;
+}
+
+/* Sized by the width of the window, so that each of the two fits on one line */
+.hint {
+	position: relative;
+	/* main.js lowers this with each tap, until the label is as dark as the pad */
+	opacity: var(--label-opacity, 1);
+
+	font-weight: 700;
+	text-transform: uppercase;
+	white-space: nowrap;
+	letter-spacing: 0.2em;
+	/* The spacing also follows the last letter, which would put the words left of center */
+	margin-right: -0.2em;
+}
+
+.for-touch {
+	display: none;
+	font-size: min(22vw, 25vh);
+}
+
+.for-mouse {
+	font-size: min(6vw, 25vh);
+}
+
+/* Any touch screen, even one that comes with a keyboard and a mouse */
+@media (any-pointer: coarse) {
+	.for-touch {
+		display: inline;
+	}
+
+	.for-mouse {
+		display: none;
+	}
 }

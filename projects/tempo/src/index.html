@@ -8,8 +8,20 @@
 	</head>
 
 	<body>
-		<h1>Tempo</h1>
-		<p id="status">The script has not run.</p>
+		<section class="readout">
+			<div class="tempo">
+				<output id="bpm"></output>
+				<span class="unit">BPM</span>
+			</div>
+
+			<ol id="intervals" aria-label="Tempo of each recent interval in BPM, newest first"></ol>
+		</section>
+
+		<div id="pad">
+			<span id="flash"></span>
+			<span class="hint for-touch">Tap</span>
+			<span class="hint for-mouse">Click / Spacebar</span>
+		</div>
 
 		<script type="module" src="./main.js"></script>
 	</body>
