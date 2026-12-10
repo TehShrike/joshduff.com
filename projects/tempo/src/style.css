@@ -3,6 +3,12 @@
 	box-sizing: border-box;
 }
 
+/* A quick pair of taps is a double tap, which zooms the page on a phone, and nothing here needs to zoom or scroll.
+   This is set on every element and not only on html, so that no part of the page is left where it can. */
+* {
+	touch-action: none;
+}
+
 body {
 	--edge: 12px;
 	--strip: 48px;
@@ -90,8 +96,7 @@ body {
 	background-color: #111;
 	cursor: pointer;
 
-	/* A tap must not scroll, zoom, select text or bring up a menu */
-	touch-action: none;
+	/* A tap must not select text or bring up a menu */
 	user-select: none;
 	-webkit-user-select: none;
 	-webkit-touch-callout: none;
