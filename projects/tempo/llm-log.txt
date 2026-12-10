@@ -2,7 +2,7 @@ LLM log: building projects/tempo
 
 ================================================================================
 SESSION 1 of 3: Claude Code (Fable 5.2)
-2026-12-09 21:53:26 to 2026-12-09 23:35:46
+2026-12-09 21:53:26 to 2026-12-09 23:25:27
 Model: claude-fable-5-2
 ================================================================================
 
@@ -395,93 +395,6 @@ Because the earlier tests were unreliable, I can't say which of the stacked fixe
 I've stopped the server. Its two files are in `/private/tmp/claude-501/s/245403207503/scratchpad/tempo-debug/`, which can be cleared on a reboot; say if you'd like them moved into the repo.
 
 I also saved a note for future sessions to reach for this kind of server early on phone-only bugs, and that the deployed site is browser-cached for 4 hours.
-
-──── USER · 2026-12-09 23:26:44
-
-cloudflare's browser cache ttl is set to "respect existing headers" so is there anything I can do on the github pages level?
-
-──── Claude Code (Fable 5.2) · 2026-12-09 23:27:32
-
-Not at the GitHub Pages level, and you don't need to: GitHub Pages is already sending a short lifetime. The 4 hours is being added by Cloudflare.
-
-I requested the same file both ways just now:
-
-| Route | `cache-control` |
-|---|---|
-| GitHub Pages directly, bypassing Cloudflare | `max-age=600` (10 minutes) |
-| Through Cloudflare | `max-age=14400` (4 hours) |
-
-Both the page and `main.js` show the same pattern. GitHub Pages doesn't let you set response headers anyway; it always sends `max-age=600`.
-
-So something in Cloudflare is overriding the header despite the zone's Browser Cache TTL setting. The clue is that the HTML page itself comes back with `cf-cache-status: HIT`. Cloudflare doesn't cache HTML by default, so there is a rule on the zone telling it to cache everything, and a rule like that can carry its own browser TTL that takes precedence over the zone setting.
-
-Two places to look in the Cloudflare dashboard for joshduff.com:
-
-- **Caching → Cache Rules:** look for a rule with Browser TTL set to override the origin.
-- **Rules → Page Rules:** look for a "Cache Everything" rule with a Browser Cache TTL of 4 hours.
-
-The same rule is also keeping Cloudflare's own copy past the origin's 10 minutes: the page I got was 689 seconds old and already past its `expires` time. That's why you need to purge on every deploy.
-
-──── USER · 2026-12-09 23:29:32
-
-welp, that sucks.  I tried setting cloudflare to 5 minutes for the browser cache ttl
-
-──── Claude Code (Fable 5.2) · 2026-12-09 23:29:55
-
-It hasn't taken effect, at least not yet: Cloudflare is still sending `max-age=14400` as of a minute ago.
-
-I checked two ways. The normal URLs still say 4 hours, which could just be Cloudflare's stored copies. But I also requested URLs it had never cached (with a throwaway query string), and those fresh responses say 4 hours too, including the site's home page. So this isn't old cached copies carrying an old header.
-
-Two explanations fit:
-
-- **The setting is still propagating.** These usually apply within a minute or so, so this gets less likely the longer it stays at 4 hours.
-- **A rule is overriding it.** A Cache Rule or Page Rule with its own Browser TTL takes precedence over the zone-wide setting, so changing the zone setting does nothing. The HTML being cached at all already suggests such a rule exists.
-
-You can check it yourself any time with:
-
-```sh
-curl -sI "https://joshduff.com/tempo/main.js?x=$RANDOM" | grep -i cache-control
-```
-
-If that still shows `max-age=14400` in a few minutes, the rule is where to look. Tell me when you've changed something and I'll check again from here.
-
-──── USER · 2026-12-09 23:32:29
-
-aaaaaaugh I had a "legacy page rule" hidden away
-
-──── Claude Code (Fable 5.2) · 2026-12-09 23:32:55
-
-That was it. Cloudflare is now passing through GitHub's own header: every file comes back with `cache-control: max-age=600`, so browsers keep things for 10 minutes instead of 4 hours.
-
-Two other things changed with the rule gone:
-
-- **The HTML page is no longer cached by Cloudflare at all** (`cf-cache-status: DYNAMIC`), so a new deploy's page is served straight away.
-- **JS and CSS are still cached by Cloudflare**, as it does by default for those file types, so purging after a deploy still gets them out faster.
-
-Your phone may still be holding files it fetched under the old 4-hour header. A private tab, or clearing the site's data in Safari, will get it the current ones.
-
-I updated my saved note so it no longer says the site is cached for 4 hours.
-
-──── USER · 2026-12-09 23:34:58
-
-what do I have to do to get cloudflare to actually cache html?  That's probably why I added that rule forever ago
-
-──── Claude Code (Fable 5.2) · 2026-12-09 23:35:46
-
-You do need a rule for that: Cloudflare's docs say it "does not cache HTML or JSON by default". The old rule wasn't wrong to cache HTML; its problem was that it also told browsers to keep everything for 4 hours. A Cache Rule, the replacement for legacy Page Rules, lets you set those two things separately.
-
-Create one at [Caching → Cache Rules](https://dash.cloudflare.com/?to=/:account/:zone/caching/cache-rules), matching hostname `joshduff.com`, with these settings (option names are from the current docs):
-
-- **Cache eligibility:** "Eligible for cache".
-- **Edge TTL:** "Ignore cache-control header and use this TTL", with something long such as a day. This is how long Cloudflare keeps its copy.
-- **Browser TTL:** "Respect origin". Browsers then get GitHub's `max-age=600` untouched, which is the part the old rule got wrong.
-
-Two things to weigh:
-
-- **Deploys:** with a long Edge TTL, a deploy isn't visible until you purge, which you already do. The other Edge TTL choice, "Use cache-control header if present…", follows GitHub's 10 minutes instead, so pages refresh on their own but are only cached briefly.
-- **The gain is modest:** GitHub Pages already serves from its own CDN, so caching HTML at Cloudflare mostly saves a hop.
-
-Once the rule is in, I can check from here that the page comes back as a cache hit and still says `max-age=600`. The manual purge could also become a step in the deploy workflow if you'd like that.
 
 
 ================================================================================
