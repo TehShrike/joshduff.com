@@ -63,6 +63,13 @@ const render = () => {
 // event.timeStamp is when the press happened, which is earlier than when this code gets to run
 const tap = event => {
 	const sinceLastTap = event.timeStamp - lastTapAt
+
+	// Two taps at the same instant are one tap. Chrome has been seen to report a second one with the same
+	// timeStamp when a click also brings its window to the front, and a gap of 0 would be a tempo of Infinity.
+	if (sinceLastTap <= 0) {
+		return
+	}
+
 	lastTapAt = event.timeStamp
 
 	const isPause = sinceLastTap > RESET_AFTER_MS
