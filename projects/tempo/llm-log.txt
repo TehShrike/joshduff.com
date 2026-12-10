@@ -1,0 +1,730 @@
+LLM log: building projects/tempo
+
+Covers 2026-12-09 to 2026-12-10. Times are local (America/Chicago).
+Taken from the Claude Code session logs in ~/.claude/projects and the Antigravity CLI
+transcripts in ~/.gemini/antigravity-cli/brain.
+
+Included: the text each agent wrote to the user, and the messages the user typed.
+Left out: agent thinking, tool calls and their output, subagent transcripts, slash commands,
+and the "while you were away" recaps Claude Code shows after an idle spell.
+
+A user message marked "sent while the agent was working" is stamped with the time it was
+typed, so it can sit before agent text that was written without having seen it.
+Antigravity stamps a response with the time the agent started writing it, not when it finished.
+
+The whole log is in time order. A session that sat idle while another one ran is split
+into parts, one on each side of the session that ran in between.
+
+Sessions, in time order:
+
+  Session 1: 2026-12-09 21:53:26 to 23:35:46  Claude Code (Fable 5.2)  (28 user, 26 agent)
+     Main build session for the tempo app, through phone debugging and the Cloudflare caching detour.
+  Session 2, part 1 of 2: 2026-12-10 09:30:40 to 09:38:25  Claude Code (Fable 5.2)  (2 user, 5 agent)
+     Continues the main build session after /clear: the Live/Steady algorithms.
+  Session 3: 2026-12-10 09:44:53 to 09:53:59  Antigravity (Neon)  (2 user, 2 agent)
+     Code review and comment cleanup.
+  Session 2, part 2 of 2: 2026-12-10 09:55:55 to 10:03:03  Claude Code (Fable 5.2)  (2 user, 3 agent)
+     Checks the commit that came out of the Neon cleanup in session 3.
+
+
+================================================================================
+SESSION 1 of 3: Claude Code (Fable 5.2)
+2026-12-09 21:53:26 to 2026-12-09 23:35:46
+Model: claude-fable-5-2
+================================================================================
+
+──── USER · 2026-12-09 21:53:26 ────────────────────────────────────────────────
+
+I want this to be a site that I can open that is an app that does one thing: you can tap a big box that covers the top ~half of the screen.  mousedown, or whatever the immediate touch tapdown event is, or when the spacebar is pressed down, we should calculate the number of ms since the last call time (what's the best time api to use to do this?).  We should keep an array of the N most recent intervals, where N can be configured.  We will use this to track a rolling average of ms, where the most recent times are weighted higher than older ones.  What's a good drop-off for interval weight?  I was imagining something like 50% for the most recent interval, 25% for the next, and ~halving for several more, but that's just a naive guess, see if there are better algorithms.  The big box should flash every time it is pressed, fading quickly (<50ms) after the timing function is called.  The current weighted average interval should be converted to bpm and displayed in large text centered at the bottom.  Actually I changed my mind, the tap target should be the bottom half, the current bpm should be displayed centered in the top half.  The most recent intervals should be displayed from right to left directly above the tap area.  The most recent will always be aligned to the right side of the viewport.  The most recent should be full black, the second most recent to its left slightly grayer, until the oldest/lowest weighted interval is a barely visible gray somewhere to the left.
+
+I think the template should be fine in vanilla html in the index, with JS changing the innerText/innerHtml as necessary, does that sound pretty doable?
+
+──── USER · 2026-12-09 21:53:55 · sent while the agent was working ─────────────
+
+let's have a dev npm run script that just launches live-server pointing at the src directory
+
+──── Claude Code (Fable 5.2) · 2026-12-09 21:58:11 ─────────────────────────────
+
+On it: adding a `dev` script with live-server to the tempo project now, then writing the app itself (I've read the scaffold and site conventions so far).
+
+──── Claude Code (Fable 5.2) · 2026-12-09 22:00:39 ─────────────────────────────
+
+The app files and the `dev` script are written. Now I'm serving `src` with live-server and opening it in a browser pane beside you to test the tapping, flash and layout.
+
+──── Claude Code (Fable 5.2) · 2026-12-09 22:03:49 ─────────────────────────────
+
+The layout holds at phone and desktop sizes. I just made the BPM number size itself to its box so it can't crowd the interval strip on short landscape screens, and I'm re-checking that now.
+
+──── USER · 2026-12-09 22:04:39 · sent while the agent was working ─────────────
+
+We don't need to let the user configure the "average the last N" number, N just needs to be an easily configurable number in the code for now.
+
+──── Claude Code (Fable 5.2) · 2026-12-09 22:04:59 ─────────────────────────────
+
+Yes, very doable, and it's built: `projects/tempo/src/` now has the app as a plain HTML template, with `main.js` setting `textContent` and `innerHTML` on each tap. Run `pnpm dev` in `projects/tempo` to open it with live-server. Nothing is committed.
+
+I tested it in desktop Chrome with real clicks and space presses, plus scripted taps at known intervals, and checked the layout at phone sizes. I have not tried it on a real touchscreen or in Safari or Firefox, and I confirmed the flash from the animation's state, not by eye.
+
+## Your questions
+
+- **Time API:** `event.timeStamp`. It is on the same monotonic clock as `performance.now()`, but it records when the press happened, not when the handler ran (about 2ms earlier in my test).
+- **Tap event:** `pointerdown`, which fires on contact for mouse, finger and pen. Space uses `keydown` and ignores key repeat.
+- **Weighting:** I used a straight ramp instead of halving. With N = 8 the weights are 8, 7, 6 … 1, so the newest interval counts for 22% and the oldest for 3%.
+
+Halving is a legitimate scheme, but the last two intervals make up 75% of the reading, so it jumps with every early or late tap. It also makes N nearly meaningless, since the sixth interval already weighs under 2%.
+
+I simulated a tapper at 120 BPM with 10ms of jitter per tap:
+
+| Weighting | Reading wobbles by | Tempo change absorbed after 1, 2, 3, 4 intervals |
+|---|---|---|
+| Halving | ±1.7 BPM | 50%, 75%, 88%, 94% |
+| Ramp, N = 4 | ±1.5 BPM | 40%, 70%, 90%, 100% |
+| Ramp, N = 8 | ±0.9 BPM | 22%, 42%, 58%, 72% |
+
+With the ramp, N is the one knob: higher is steadier and slower to follow a change. The weighting is a single function, `weightAt`, if you want to swap it.
+
+## Choices I made that you didn't specify
+
+- **Reset gap:** a gap over 3 seconds starts a new measurement and clears the display, so a pause doesn't get averaged in as one very slow beat.
+- **N setting:** a small number box at the top (1 to 32, default 8), remembered in `localStorage`.
+- **BPM rounding:** shown as a whole number, since the tenths digit is noise at N = 8.
+- **Interval gray levels:** each interval's opacity is its weight relative to the newest, so the fade shows the weighting directly. On a narrow screen the oldest ones run off the left edge.
+- **Pad colors:** the pad is near-black and flashes to gray, fading over 45ms.
+- **Pad hint:** the pad carries a "Tap here or press space" label; the "or press space" part is hidden on touch screens.
+
+## The live-server install
+
+`live-server` 1.2.2 pulls in an old `fsevents` whose install script pnpm blocks and then reports as an error. I recorded it as denied in `pnpm-workspace.yaml` (`allowBuilds: fsevents: false`). Live reload still picked up my edits without it.
+
+──── Claude Code (Fable 5.2) · 2026-12-09 22:05:35 ─────────────────────────────
+
+The number box is gone, and N is now `INTERVAL_COUNT = 8` at the top of `projects/tempo/src/main.js`.
+
+Removing it also took out the `localStorage` saving and the 1-to-32 clamping, since nothing else used them. The BPM is still centered in the top half; I replaced the row the box occupied with matching padding.
+
+I re-checked in Chrome: taps and space still work, the weighted average is correct, and the layout measurements are unchanged.
+
+──── USER · 2026-12-09 22:07:56 ────────────────────────────────────────────────
+
+the numbers displayed above the tap area should be the bpm equivalents of the interval rather than the interval itself
+
+──── Claude Code (Fable 5.2) · 2026-12-09 22:08:20 ─────────────────────────────
+
+The strip above the tap area now shows each interval as its own tempo in whole BPM, so a 500ms gap reads as 120. The fade and right-to-left order are unchanged.
+
+The big number is still the weighted average of the intervals in ms converted to BPM, not an average of the strip's BPM figures. Checked in Chrome with scripted taps: the strip values and the main reading both matched what I calculated by hand.
+
+The change is in `render` in `projects/tempo/src/main.js`.
+
+──── USER · 2026-12-09 22:10:43 ────────────────────────────────────────────────
+
+does mousedown fire before pointerdown?  I'm feeling some lag on tap-to-click with my apple trackpad, not sure if there's anything that can be done about it in software
+
+──── Claude Code (Fable 5.2) · 2026-12-09 22:11:19 ─────────────────────────────
+
+No, it's the other way round: `pointerdown` fires first and `mousedown` follows it, so switching events wouldn't gain anything.
+
+The lag comes from macOS, before the browser hears about the tap. With tap-to-click, macOS can only tell a tap from the start of a swipe or a press once your finger lifts, so it sends the click then. The page never sees the finger touch down, and browsers don't expose raw trackpad touches, so nothing in the page can get that time back. I haven't measured the delay; this is from how tap-to-click works.
+
+I checked your trackpad settings for the one option known to add extra delay, tap-to-drag, and it is already off, so there is nothing left to turn off there.
+
+Two inputs avoid it:
+
+- **Space bar:** fires the moment the key goes down.
+- **A physical press on the trackpad:** registers as you press, not when you lift.
+
+The lag matters less for the reading than it feels. Intervals are differences between taps, so a constant delay cancels out. Only the variation in how long your finger rests each time adds noise to the BPM.
+
+──── USER · 2026-12-09 22:13:03 ────────────────────────────────────────────────
+
+when a tap happens after RESET_AFTER_MS, and we're ignoring the old numbers, we should also remove the old numbers from the intervals list
+
+──── USER · 2026-12-09 22:14:56 · sent while the agent was working ─────────────
+
+The gray color on "Tap here or press space" is good, but on a device with touch capabilities, it should say "Tap" and otherwise it should say "Click / Spacebar", and the font should be really large, and it should have that uppercase styling
+
+──── USER · 2026-12-09 22:16:07 · sent while the agent was working ─────────────
+
+when I hit the spacebar after the reset timeout, it gives me a nonsense interval that is way too small that keeps the average down until it drops out the back
+
+──── Claude Code (Fable 5.2) · 2026-12-09 22:20:02 ─────────────────────────────
+
+Both changes are in, and I checked them in Chrome.
+
+## The bad number after a pause
+
+I couldn't reproduce a failed reset after a pause that was really over 3 seconds. With 4-second pauses, both a click and a space press cleared the list and the reading. What does produce your symptom is a pause shorter than 3 seconds: it was counted as one very slow beat, so a 2-second pause showed up as "30", sat beside the old numbers and dragged the average down for eight taps. That is my best explanation for what you saw, not something I confirmed in your browser.
+
+The fix is that a gap more than 1.75 times the current beat now also counts as a pause. At 120 BPM that is anything over about 0.9 seconds. The tap that ends a pause clears the list and the reading and starts a new measurement.
+
+- **Before there is a beat:** the 3-second limit still decides, so a slow first interval is kept.
+- **Side effect:** skipping one tap, or dropping suddenly to about half tempo, also starts a new measurement.
+- **Tuning:** the multiple is `RESET_AFTER_BEATS` at the top of `main.js`.
+
+If you still get a bad number after a pause you are sure was long, tell me which browser you're using, because that would be a different cause.
+
+## The pad label
+
+It now reads "Tap" on any device with a touch screen and "Click / Spacebar" otherwise, in the same gray, bold, uppercase and letter-spaced like the BPM label. The size scales with the window width, so "Click / Spacebar" fills about 70% of it.
+
+A laptop with a touch screen counts as touch and will show "Tap". This Mac has no touch screen, so I checked the "Tap" version by forcing it on at phone sizes.
+
+──── USER · 2026-12-09 22:22:22 ────────────────────────────────────────────────
+
+nice, looking good.  Every tap/click should darken the text in the tap area until it is as black as the background after INTERVAL_COUNT taps
+
+──── Claude Code (Fable 5.2) · 2026-12-09 22:23:24 ─────────────────────────────
+
+The pad label now gets one step darker with every tap, click or space press, and after `INTERVAL_COUNT` taps (8) it is indistinguishable from the pad. I checked the steps in Chrome: it goes down by an eighth per tap and is gone on the eighth.
+
+Once it's gone it stays gone until you reload the page; a pause that starts a new measurement does not bring it back. You didn't say which you wanted, so say so if it should reappear after a pause.
+
+The count is `tapsUntilLabelIsGone` in `main.js`, and the fade is an opacity on `.hint` in `style.css`.
+
+──── USER · 2026-12-09 22:24:58 ────────────────────────────────────────────────
+
+when the page is first loaded, and when it is reset, there should be no dash in place of the bpm number, and I think even the "bpm" text should be hidden
+
+──── Claude Code (Fable 5.2) · 2026-12-09 22:25:18 ─────────────────────────────
+
+The dash is gone, and the "BPM" label is hidden whenever there is no number, so the top half is blank on first load and after a reset. Both come back together on the tap that produces the first tempo.
+
+Checked in Chrome: blank on load, blank after the first tap, "120 BPM" from the second tap, blank again on the tap after a pause.
+
+It's a CSS-only change in `style.css`: the label hides while the `#bpm` element is empty.
+
+──── USER · 2026-12-09 22:25:47 ────────────────────────────────────────────────
+
+instead of that dash, let's try a unicode ellipses charater in the same gray as the dash was, but only after reset, not on first load
+
+──── Claude Code (Fable 5.2) · 2026-12-09 22:26:35 ─────────────────────────────
+
+A gray "…" now stands in for the number after a reset, in the same light gray and thin weight the dash had. A freshly loaded page is still blank, and the "BPM" label stays hidden until there is a number.
+
+Two things to know:
+
+- **It also shows after the very first tap.** That tap leaves the page in the same state as a reset (one tap in, waiting for the second), so I treated them alike. If you want the first tap to stay blank, say so.
+- **The dots sit on the number's baseline**, which puts them a little below the middle of the top half. I left the character where the font draws it; centering it vertically is a small CSS nudge if it looks low to you.
+
+Checked in Chrome: blank on load, "…" after the first tap, "120 BPM" from the second, "…" again on the tap after a pause.
+
+The class is toggled in `render` in `main.js` and styled as `#bpm.waiting::before` in `style.css`.
+
+──── USER · 2026-12-09 22:27:20 ────────────────────────────────────────────────
+
+perfect
+
+──── Claude Code (Fable 5.2) · 2026-12-09 22:27:21 ─────────────────────────────
+
+Glad it's working. Everything is still uncommitted in the working tree, including the `live-server` addition to `pnpm-lock.yaml` and `pnpm-workspace.yaml`, so it's ready for you to commit whenever you like.
+
+──── USER · 2026-12-09 22:32:23 ────────────────────────────────────────────────
+
+tried it on mobile, mostly good, but need to make sure that double-tapping doesn't zoom you in
+
+──── Claude Code (Fable 5.2) · 2026-12-09 22:36:04 ─────────────────────────────
+
+The fix is in: zooming and scrolling gestures are now turned off on every element, not only on the tap pad. I'm doing a quick check in Chrome that it applies everywhere and taps still register.
+
+──── Claude Code (Fable 5.2) · 2026-12-09 22:36:35 ─────────────────────────────
+
+Double-tap zoom is now turned off across the whole page, but I couldn't test it on a phone from here, so please try a quick double tap on both halves.
+
+Before this, only the tap pad had zooming disabled, so a double tap anywhere in the top half could still zoom. Now every element has `touch-action: none` (in `style.css`). I applied it to every element, not just the page root, because as far as I know iOS Safari only blocks double-tap zoom where that value applies directly.
+
+One consequence: pinch-to-zoom is off too, since the same setting controls both.
+
+In desktop Chrome I confirmed the setting applies to every element of the page, including interval numbers added later, and that taps still register.
+
+If it still zooms on your phone, tell me which browser and which half you tapped, and I'll add a touch-event fallback.
+
+──── USER · 2026-12-09 22:48:33 ────────────────────────────────────────────────
+
+if I have the focus on another window, and then double-tap on the tap area to set the focus back on chrome and then immediately click on the tap area, I see the interval "Infinity" and "Infinity" displayed in the bpm.  The next tap triggers a reset.  If we can figure out why that's happening, I would prefer for the first tap that currently shows "infinity" to trigger the reset
+
+──── USER · 2026-12-09 22:50:12 · sent while the agent was working ─────────────
+
+The tap to zoom is still happening.  I think it's due to the hint element.  Maybe we need to explicitly set no-touch directly on everything inside pad?  Not sure
+
+──── USER · 2026-12-09 22:53:33 · sent while the agent was working ─────────────
+
+maybe we want touch-action: manipulation?
+
+──── Claude Code (Fable 5.2) · 2026-12-09 22:54:26 ─────────────────────────────
+
+Both are changed, but only checked in desktop Chrome; neither the phone zoom nor the window-focus case is something I can reproduce from here.
+
+## Double-tap zoom
+
+`touch-action: none` was already on the hint and everything else inside the pad, so that wasn't the gap. `manipulation` wouldn't help either: it is the weaker setting (it blocks only double-tap zoom and allows pan and pinch), and `none` already covers what it blocks. Your phone's browser evidently isn't honouring it for double taps.
+
+So the page no longer relies on it. It now cancels every touch in JavaScript (`preventDefault` on `touchstart`, in `main.js`), which stops the browser turning a touch into any gesture. In Chrome the cancel fires on both halves of the page and taps still register.
+
+If it still zooms, tell me the phone and browser, and check the page actually reloaded.
+
+## The "Infinity" tap
+
+"Infinity" is 60000 divided by 0: the page received two taps with exactly the same timestamp. The first was the reset; the second, zero ms later, was recorded as a 0 ms interval. The following tap then reset because any gap is more than 1.75 times an average of 0.
+
+Why Chrome reports the same timestamp twice when a click also brings the window forward, I couldn't determine. It needs real clicks on an unfocused window, which my browser automation can't produce.
+
+The fix is that a tap with the same timestamp as the previous one is now ignored. The tap that showed "Infinity" leaves the reset in place and shows "…", and the next tap gives a real number. This matched in a scripted test with duplicate timestamps.
+
+If you want to pin down the cause, paste this in the DevTools console, reproduce it, and send me the output:
+
+```js
+for (const type of ['pointerdown', 'mousedown']) addEventListener(type, e => console.log(type, e.timeStamp, 'clicks:', e.detail, 'focused:', document.hasFocus()), true)
+```
+
+──── USER · 2026-12-09 22:59:51 ────────────────────────────────────────────────
+
+double-tapping still causing zoom issues.  I want to test a theory - on the tap that would make the hint black, let's remove hint elements entirely from pad
+
+──── USER · 2026-12-09 23:00:16 · sent while the agent was working ─────────────
+
+the zooming happens when my tapping drifts from the text position to about the bottom of the text element
+
+──── Claude Code (Fable 5.2) · 2026-12-09 23:01:51 ─────────────────────────────
+
+The experiment is in `main.js`, uncommitted: on the tap that makes the label fully dark (the 8th), both label elements are removed from the pad. In Chrome they are present through tap 7 and gone from tap 8 on, and tapping, the flash and the reading carry on as before.
+
+Your observation about the bottom edge of the text fits the theory. The label is a separate, narrower box sitting inside the full-width pad, so the browser can treat it as its own target to zoom in on, and its edge is where taps switch between the two.
+
+If the zoom stops once the label is gone, the fix that keeps the label is one line of CSS: `pointer-events: none` on the label and the flash layer, so every touch lands on the pad itself. I left that out so it doesn't muddy your test.
+
+The flash layer is still inside the pad and covers all of it. If the zoom continues after the label is removed, that is the next thing to rule out.
+
+──── USER · 2026-12-09 23:02:43 ────────────────────────────────────────────────
+
+let's try pointer-events: none first, we probably should have done that before anyway
+
+──── Claude Code (Fable 5.2) · 2026-12-09 23:03:09 ─────────────────────────────
+
+`pointer-events: none` is now on the label and the flash layer, and I took the label-removal experiment back out so this is the only variable. The one uncommitted change is in `style.css`.
+
+In Chrome, every point in the pad now resolves to the pad itself: on the letters, at the bottom edge of the label, just below it and in a corner. Real clicks on and off the label all arrived with the pad as their target, and tapping still works.
+
+Whether that stops the zoom on your phone I can't tell from here. If it still zooms at the bottom edge of the label, the removal experiment is the next thing to try.
+
+──── USER · 2026-12-09 23:05:50 ────────────────────────────────────────────────
+
+Still happening, so let's add that JS back.  It only seems to happen after hte text is completely black
+
+──── Claude Code (Fable 5.2) · 2026-12-09 23:07:12 ─────────────────────────────
+
+The label-removal code is back in `main.js`, uncommitted, alongside the `pointer-events: none` you already have deployed. It is the same code I tested in Chrome earlier: the label elements are there through tap 7 and gone from tap 8 on, and tapping carries on normally.
+
+That the zoom only starts once the label is fully black is a useful clue, because the label reaching zero opacity is the main thing that changes on that tap.
+
+- **If the zoom stops:** an invisible-but-present label was the trigger, and removing it is the fix.
+- **If it continues:** the label isn't the cause. The next suspect is the flash layer, which is also fully transparent and is the only other element inside the pad.
+
+──── USER · 2026-12-09 23:10:05 ────────────────────────────────────────────────
+
+weird.  I got it to happen again, but it took a lot longer this time
+
+──── Claude Code (Fable 5.2) · 2026-12-09 23:12:52 ─────────────────────────────
+
+That it came back, and at a random point, rules out the label: the cause is something intermittent. I've added two more blocks in `main.js` (uncommitted), but as before I can only check them in Chrome, not in Safari on a phone.
+
+## What I think is happening
+
+This is from how I understand Safari to work, not something I've confirmed. On a page like this one, Safari doesn't offer double-tap zoom at all while the page is at its normal size. Something has to nudge the scale first, and a pinch can do that: it only takes two touches overlapping for a moment, such as a second finger or the side of a thumb. Once the scale is off, every quick pair of taps zooms. That would fit it being random and sometimes taking a long time.
+
+## What changed
+
+The page already cancelled each touch as it starts. It now also cancels:
+
+- **The end of each touch**, so Safari never makes a tap out of it, and so never a double tap.
+- **Safari's pinch events** (`gesturestart` and `gesturechange`).
+
+In Chrome all four are cancelled on both halves of the page and taps still register.
+
+One caveat: if it does still zoom, pinching back out is blocked as well, so you'd have to reload.
+
+## Two things that would narrow it down
+
+- Do you tap with one finger, or alternate two?
+- When it happens, is it a sudden big jump, or does the page creep slightly larger first?
+
+The label-removal experiment is still in the code from your last commit. It didn't fix anything, so it can come out; I left it alone.
+
+──── USER · 2026-12-09 23:13:58 ────────────────────────────────────────────────
+
+let's only do this drastic touch-blocking inside the pad, let's not do anything to touch events outside of it.
+
+──── Claude Code (Fable 5.2) · 2026-12-09 23:14:37 ─────────────────────────────
+
+The touch blocking now applies only inside the pad; the top half of the page is back to the browser's normal touch behaviour. Both changes are uncommitted.
+
+- **`main.js`:** the listeners that cancel `touchstart`, `touchend`, `gesturestart` and `gesturechange` are on the pad instead of the whole document.
+- **`style.css`:** `touch-action: none` is on the pad and what's inside it instead of every element. I read "not do anything to touch outside of it" as covering this CSS as well as the event cancelling; say if you wanted the CSS left page-wide.
+
+In Chrome, all four events are cancelled on the pad and none on the top half, the interval strip or the body, and taps still register.
+
+This means pinching and double-tapping work normally in the top half, so you can pinch back out there if the page ever ends up zoomed.
+
+──── USER · 2026-12-09 23:17:19 ────────────────────────────────────────────────
+
+oh wow, now it's happening very easily, within the first 4-6 taps often.  If I connect the phone and use Safari dev tools could you test better?
+
+──── Claude Code (Fable 5.2) · 2026-12-09 23:20:21 ─────────────────────────────
+
+Not directly: I can't operate Safari's dev tools or tap your phone. But I've set up something that gives me what the dev tools would show, and you don't need a cable for it.
+
+With the phone on the same Wi-Fi as this Mac, open this in Safari:
+
+```
+http://192.168.68.59:8377/
+```
+
+Tap until it zooms, then tell me. If macOS asks whether `node` may accept incoming connections, allow it; I can't answer that prompt for you.
+
+- **What it serves:** the current `src` folder, which is the same as your last commit, plus a logging script that lives outside the project. Nothing in the repo changed.
+- **What it records:** every touch start and end, how many fingers were down, whether Safari let the page cancel the touch, any pinch events, and the page's zoom scale each time it changes.
+- **Where the log goes:** `/private/tmp/claude-501/s/245403207503/scratchpad/tempo-debug/log.txt`, which I'll read once you've reproduced it.
+- **Faster iteration:** edits to `src` show up on the phone with a refresh, so we can try fixes without a commit and deploy each time.
+
+The server is running in the background now and exposes the tempo `src` folder to your local network; I'll stop it when we're done.
+
+The last commit changed two things at once: it narrowed the blocking to the pad, and it added the touch-end and pinch cancelling. I can't tell which one made it worse, and the log should show that.
+
+──── USER · 2026-12-09 23:24:14 ────────────────────────────────────────────────
+
+well shit I can't reproduce it.  I've been purging cloudflare cache on every deploy, but maybe I've just been seeing browser cache.  I love the debuggable server idea though, I'll keep that in mind for future phone debugging
+
+──── Claude Code (Fable 5.2) · 2026-12-09 23:25:27 ─────────────────────────────
+
+Your cache theory looks right, and the phone's log shows the current code holding up.
+
+## What the phone reported
+
+Across 254 taps in Safari on your iPhone (iOS 18.4), the page stayed at normal scale the whole time.
+
+- **Double taps:** 78 pairs of taps were close enough together to count as a double tap, and none zoomed.
+- **Every touch was cancelled:** Safari let the page cancel all 254 touch starts and ends.
+- **One accidental pinch:** a second finger landed 15 ms after the first, and Safari started a pinch that would have taken the page to about 1.8×. The page cancelled it and the scale stayed at 1.
+
+So a stray second finger really does start a pinch on your phone, and the current code stops it.
+
+## The cache
+
+The deployed site tells browsers to keep the page, `main.js` and `style.css` for 4 hours (`cache-control: max-age=14400`). Purging Cloudflare clears Cloudflare's copy, not the one Safari already has on the phone, so several of the "still happening" rounds were probably testing older files.
+
+That header most likely comes from Cloudflare's Browser Cache TTL setting, which I can't see from here. Lowering it, or setting it to respect the origin's headers, would fix this for future deploys. A private tab on the phone gets fresh files in the meantime.
+
+The files deployed right now are identical to the current code, so the phone will get the version that behaved in this test once its cache lets go.
+
+## Where that leaves the code
+
+Because the earlier tests were unreliable, I can't say which of the stacked fixes are actually needed. The label-removal experiment is the likeliest to be unnecessary. If you want to strip it back to the minimum, the debug server makes that quick.
+
+I've stopped the server. Its two files are in `/private/tmp/claude-501/s/245403207503/scratchpad/tempo-debug/`, which can be cleared on a reboot; say if you'd like them moved into the repo.
+
+I also saved a note for future sessions to reach for this kind of server early on phone-only bugs, and that the deployed site is browser-cached for 4 hours.
+
+──── USER · 2026-12-09 23:26:44 ────────────────────────────────────────────────
+
+cloudflare's browser cache ttl is set to "respect existing headers" so is there anything I can do on the github pages level?
+
+──── Claude Code (Fable 5.2) · 2026-12-09 23:27:32 ─────────────────────────────
+
+Not at the GitHub Pages level, and you don't need to: GitHub Pages is already sending a short lifetime. The 4 hours is being added by Cloudflare.
+
+I requested the same file both ways just now:
+
+| Route | `cache-control` |
+|---|---|
+| GitHub Pages directly, bypassing Cloudflare | `max-age=600` (10 minutes) |
+| Through Cloudflare | `max-age=14400` (4 hours) |
+
+Both the page and `main.js` show the same pattern. GitHub Pages doesn't let you set response headers anyway; it always sends `max-age=600`.
+
+So something in Cloudflare is overriding the header despite the zone's Browser Cache TTL setting. The clue is that the HTML page itself comes back with `cf-cache-status: HIT`. Cloudflare doesn't cache HTML by default, so there is a rule on the zone telling it to cache everything, and a rule like that can carry its own browser TTL that takes precedence over the zone setting.
+
+Two places to look in the Cloudflare dashboard for joshduff.com:
+
+- **Caching → Cache Rules:** look for a rule with Browser TTL set to override the origin.
+- **Rules → Page Rules:** look for a "Cache Everything" rule with a Browser Cache TTL of 4 hours.
+
+The same rule is also keeping Cloudflare's own copy past the origin's 10 minutes: the page I got was 689 seconds old and already past its `expires` time. That's why you need to purge on every deploy.
+
+──── USER · 2026-12-09 23:29:32 ────────────────────────────────────────────────
+
+welp, that sucks.  I tried setting cloudflare to 5 minutes for the browser cache ttl
+
+──── Claude Code (Fable 5.2) · 2026-12-09 23:29:55 ─────────────────────────────
+
+It hasn't taken effect, at least not yet: Cloudflare is still sending `max-age=14400` as of a minute ago.
+
+I checked two ways. The normal URLs still say 4 hours, which could just be Cloudflare's stored copies. But I also requested URLs it had never cached (with a throwaway query string), and those fresh responses say 4 hours too, including the site's home page. So this isn't old cached copies carrying an old header.
+
+Two explanations fit:
+
+- **The setting is still propagating.** These usually apply within a minute or so, so this gets less likely the longer it stays at 4 hours.
+- **A rule is overriding it.** A Cache Rule or Page Rule with its own Browser TTL takes precedence over the zone-wide setting, so changing the zone setting does nothing. The HTML being cached at all already suggests such a rule exists.
+
+You can check it yourself any time with:
+
+```sh
+curl -sI "https://joshduff.com/tempo/main.js?x=$RANDOM" | grep -i cache-control
+```
+
+If that still shows `max-age=14400` in a few minutes, the rule is where to look. Tell me when you've changed something and I'll check again from here.
+
+──── USER · 2026-12-09 23:32:29 ────────────────────────────────────────────────
+
+aaaaaaugh I had a "legacy page rule" hidden away
+
+──── Claude Code (Fable 5.2) · 2026-12-09 23:32:55 ─────────────────────────────
+
+That was it. Cloudflare is now passing through GitHub's own header: every file comes back with `cache-control: max-age=600`, so browsers keep things for 10 minutes instead of 4 hours.
+
+Two other things changed with the rule gone:
+
+- **The HTML page is no longer cached by Cloudflare at all** (`cf-cache-status: DYNAMIC`), so a new deploy's page is served straight away.
+- **JS and CSS are still cached by Cloudflare**, as it does by default for those file types, so purging after a deploy still gets them out faster.
+
+Your phone may still be holding files it fetched under the old 4-hour header. A private tab, or clearing the site's data in Safari, will get it the current ones.
+
+I updated my saved note so it no longer says the site is cached for 4 hours.
+
+──── USER · 2026-12-09 23:34:58 ────────────────────────────────────────────────
+
+what do I have to do to get cloudflare to actually cache html?  That's probably why I added that rule forever ago
+
+──── Claude Code (Fable 5.2) · 2026-12-09 23:35:46 ─────────────────────────────
+
+You do need a rule for that: Cloudflare's docs say it "does not cache HTML or JSON by default". The old rule wasn't wrong to cache HTML; its problem was that it also told browsers to keep everything for 4 hours. A Cache Rule, the replacement for legacy Page Rules, lets you set those two things separately.
+
+Create one at [Caching → Cache Rules](https://dash.cloudflare.com/?to=/:account/:zone/caching/cache-rules), matching hostname `joshduff.com`, with these settings (option names are from the current docs):
+
+- **Cache eligibility:** "Eligible for cache".
+- **Edge TTL:** "Ignore cache-control header and use this TTL", with something long such as a day. This is how long Cloudflare keeps its copy.
+- **Browser TTL:** "Respect origin". Browsers then get GitHub's `max-age=600` untouched, which is the part the old rule got wrong.
+
+Two things to weigh:
+
+- **Deploys:** with a long Edge TTL, a deploy isn't visible until you purge, which you already do. The other Edge TTL choice, "Use cache-control header if present…", follows GitHub's 10 minutes instead, so pages refresh on their own but are only cached briefly.
+- **The gain is modest:** GitHub Pages already serves from its own CDN, so caching HTML at Cloudflare mostly saves a hop.
+
+Once the rule is in, I can check from here that the page comes back as a cache hit and still says `max-age=600`. The manual purge could also become a step in the deploy workflow if you'd like that.
+
+
+================================================================================
+SESSION 2 of 3, part 1 of 2: Claude Code (Fable 5.2)
+2026-12-10 09:30:40 to 2026-12-10 09:38:25
+Model: claude-fable-5-2
+================================================================================
+
+──── USER · 2026-12-10 09:30:40 ────────────────────────────────────────────────
+
+need to support two timing algorithms.  One "live" that works exactly like the current one.  One "steady" that works by averaging all digits at equal weight, and does not have a cap on intervals tracked.  There should be two radio-button-type at the top of the white area, rectangular, stretching from side to side.  The "live" option should be selected by default.  Each algorithm should be in its own module and should have a signature something like ({ reset_after_beats }) => ({ add_interval }) and should track intervals inside itself.  add_interval should return something like { intervals_bpm, bpm }.  Maybe not exactly that, but you probably get the idea.  To reset from the outside, call the outer function again to get a clean closure.  Resetting based on the average interval probably needs to be done inside the closure, I'm not sure if both algorithms need that.  Do we actually need both reset_after_ms and reset_after_beats?  I suspect reset_after_beats is the only thing that actually gets used in practice
+
+──── Claude Code (Fable 5.2) · 2026-12-10 09:32:36 ─────────────────────────────
+
+Read the current code; now checking your naming style elsewhere in the repo before writing the two algorithm modules.
+
+──── Claude Code (Fable 5.2) · 2026-12-10 09:34:33 ─────────────────────────────
+
+Both algorithm modules are written; now rewiring `main.js` to use them and adding the Live/Steady switch to the page.
+
+──── Claude Code (Fable 5.2) · 2026-12-10 09:36:10 ─────────────────────────────
+
+Both modes work in the browser; now checking the keyboard (spacebar after clicking a radio button) and a phone-sized window.
+
+──── Claude Code (Fable 5.2) · 2026-12-10 09:37:53 ─────────────────────────────
+
+Everything checks out in Chrome; closing the test tab, stopping the local server, and reviewing the final diff.
+
+──── USER · 2026-12-10 09:37:56 · sent while the agent was working ─────────────
+
+I don't think we need the gray focus/active indicator around the algorithm inputs
+
+──── Claude Code (Fable 5.2) · 2026-12-10 09:38:25 ─────────────────────────────
+
+Both algorithms are in, with the Live/Steady switch across the top of the white area and Live selected by default. The gray focus indicator is removed. Nothing is committed.
+
+**Do we need both resets?** Yes, but only `reset_after_beats` goes into the algorithms, as you sketched. The 3-second rule stays in `main.js` as the outside reset: a gap that long gets a clean closure and is never passed in as an interval.
+
+The 3-second rule covers one case the beats rule can't: the gap after the first tap of a measurement, when there is no average yet. Without it, tapping once, waiting 5 seconds, then tapping at 120 BPM gives:
+
+- **Live:** 12, 23, 34, 44, 55, 66, 79, 96, then 120.
+- **Steady:** still at 63 after nine more taps.
+
+**Does steady need the beats reset?** Yes, more than live does, because nothing ever leaves its average. The cost is that one skipped tap throws away the whole steady average, however long you've been tapping. Say if you'd rather it ignore the long gap instead.
+
+Things that differ from your sketch or that you might not expect:
+
+- **Return shape:** `add_interval` returns `{ bpm, intervals: [{ bpm, weight }] }` rather than `intervals_bpm`, because the fading in the interval row needs each one's weight. Steady's weights are all 1, so its row doesn't fade.
+- **Switching algorithm:** it clears the reading, and the next tap starts a new measurement with the newly selected one.
+- **Interval row:** it shows only the newest 100, since steady keeps every interval and the row would otherwise grow without limit.
+- **Naming:** I renamed the identifiers in `main.js` to snake_case to match the names you gave.
+
+Live's readings match the old code over 120,000 simulated taps. I checked both modes, the switch, the spacebar and a phone-width layout in Chrome. I did not reload the page after removing the focus indicator.
+
+The algorithms are in `src/live.js` and `src/steady.js`.
+
+
+================================================================================
+SESSION 3 of 3: Antigravity (Neon)
+2026-12-10 09:44:53 to 2026-12-10 09:53:59
+Model: gemini-4-neon-high
+================================================================================
+
+──── USER · 2026-12-10 09:44:53 ────────────────────────────────────────────────
+
+review this project.  I think most of the comments are useless - if there is anything worth keeping that isn't represented in the variable names or logic, see if it can be moved into the variable names or logic.  Otherwise, look for possible bugs or unintended behavior.
+
+──── Antigravity (Neon) · 2026-12-10 09:45:11 ──────────────────────────────────
+
+Overall this is a very clean, small codebase. Your instinct about the comments is right: roughly 85–90% of them restate the code or explain standard CSS/DOM behavior, and several of the remaining ones are papering over slightly awkward state or magic numbers that can live in the code instead.
+
+---
+
+### 1. Comments: Move into Code vs. Keep vs. Delete
+
+#### Move into names or logic (then delete the comment)
+
+- **`RESET_AFTER_MS = 3000`** ([src/main.js](file:///Users/joshduff/git/joshduff.com/projects/tempo/src/main.js#L13-L16))
+  Encode the 20 BPM reasoning directly in the math:
+  ```js
+  const MIN_BPM = 20
+  const RESET_AFTER_MS = 60_000 / MIN_BPM
+  ```
+- **`last_tap_at = -Infinity`** ([src/main.js](file:///Users/joshduff/git/joshduff.com/projects/tempo/src/main.js#L44-L46), [src/main.js](file:///Users/joshduff/git/joshduff.com/projects/tempo/src/main.js#L84-L90), [src/main.js](file:///Users/joshduff/git/joshduff.com/projects/tempo/src/main.js#L105-L106))
+  The `-Infinity` trick only exists to avoid a null check. Using `let last_tap_at = null` and checking `const is_new_measurement = last_tap_at === null || since_last_tap > RESET_AFTER_MS` (and resetting `measurement = null` on algorithm change) makes the lifecycle self-evident with no comment.
+- **`waiting` state conflated with `bpm === null`** ([src/main.js](file:///Users/joshduff/git/joshduff.com/projects/tempo/src/main.js#L61-L63), [src/main.js](file:///Users/joshduff/git/joshduff.com/projects/tempo/src/main.js#L107-L110))
+  `render(NO_READING)` turns `.waiting` on, and then the `change` handler immediately turns it back off with a comment explaining why. Passing `{ bpm: null, intervals: [], waiting: false }` (or having separate `render` / `clear` functions) removes both comments and fixes the leaky abstraction.
+- **`event.button === 0`** ([src/main.js](file:///Users/joshduff/git/joshduff.com/projects/tempo/src/main.js#L114-L115))
+  Extract `const PRIMARY_BUTTON = 0`.
+- **Naming polish that replaces comments**:
+  - `INTERVALS_SHOWN` → `MAX_VISIBLE_INTERVALS` ([src/main.js](file:///Users/joshduff/git/joshduff.com/projects/tempo/src/main.js#L23-L25))
+  - `TAPS_UNTIL_LABEL_IS_GONE` / `--label-opacity` → `TAPS_TO_HIDE_HINT` / `--hint-opacity` to match `.hint` ([src/main.js](file:///Users/joshduff/git/joshduff.com/projects/tempo/src/main.js#L30-L31), [src/style.css](file:///Users/joshduff/git/joshduff.com/projects/tempo/src/style.css#L163-L164))
+  - `INTERVAL_COUNT` → `WINDOW_SIZE` or `MAX_INTERVALS`, and `intervals` → `intervals_ms` ([src/live.js](file:///Users/joshduff/git/joshduff.com/projects/tempo/src/live.js#L4-L19), [src/steady.js](file:///Users/joshduff/git/joshduff.com/projects/tempo/src/steady.js#L9-L10))
+  - `--strip` → `--bar-height` ([src/style.css](file:///Users/joshduff/git/joshduff.com/projects/tempo/src/style.css#L8), [src/style.css](file:///Users/joshduff/git/joshduff.com/projects/tempo/src/style.css#L22-L26))
+- **Repeated trailing `letter-spacing` compensation** ([src/style.css](file:///Users/joshduff/git/joshduff.com/projects/tempo/src/style.css#L45-L47), [src/style.css](file:///Users/joshduff/git/joshduff.com/projects/tempo/src/style.css#L99-L101), [src/style.css](file:///Users/joshduff/git/joshduff.com/projects/tempo/src/style.css#L169-L171))
+  The same comment appears 3 times, and it's implemented two different ways (`padding-left: 0.2em` vs `margin-right: -0.2em`). Using a consistent `--tracking: 0.2em` (or `text-indent: 0.2em` / a single shared comment if needed) cuts the repetition.
+
+#### Worth keeping (trimmed to 1–2 lines)
+
+These explain non-obvious browser quirks or deliberate trade-offs that code alone can't convey:
+
+1. **Duplicate `timeStamp` guard** ([src/main.js](file:///Users/joshduff/git/joshduff.com/projects/tempo/src/main.js#L76-L80)) — Chrome firing a second event with the same `timeStamp` on window focus (and avoiding `0ms` → `Infinity` BPM).
+2. **iOS Safari touch/gesture `preventDefault()`** ([src/main.js](file:///Users/joshduff/git/joshduff.com/projects/tempo/src/main.js#L131-L138)) — Without a short note, someone will delete this thinking `touch-action: none` in CSS already handles it.
+3. **`RESET_AFTER_BEATS = 1.75`** ([src/main.js](file:///Users/joshduff/git/joshduff.com/projects/tempo/src/main.js#L18-L21)) — One short line (`// < 2 so a single missed beat resets`) justifies the magic constant.
+4. *(Optional)* **Linear vs. exponential weights** ([src/live.js](file:///Users/joshduff/git/joshduff.com/projects/tempo/src/live.js#L8-L11)) — A 1-line note on why linear decay was chosen over halving is defensible design rationale, though everything else in `live.js` and `steady.js` can go.
+
+Everything else across `src/main.js`, `src/live.js`, `src/steady.js`, and `src/style.css` can be deleted outright.
+
+---
+
+### 2. Possible Bugs & Unintended Behavior
+
+1. **Modifier + Spacebar triggers taps and breaks shortcuts** ([src/main.js](file:///Users/joshduff/git/joshduff.com/projects/tempo/src/main.js#L120-L129))
+   `keydown` only checks `event.code !== 'Space' || event.repeat`. Shortcuts like `Cmd+Space`, `Ctrl+Space`, `Alt+Space`, or `Shift+Space` still call `event.preventDefault()` and register a tap. Guard with `event.metaKey || event.ctrlKey || event.altKey`.
+
+2. **macOS `Ctrl+click` on `#pad` registers a tap** ([src/main.js](file:///Users/joshduff/git/joshduff.com/projects/tempo/src/main.js#L113-L118))
+   On macOS, `Ctrl+click` (context menu) fires `pointerdown` with `event.button === 0` and `event.ctrlKey === true`. Checking `event.button === 0 && !event.ctrlKey` avoids counting a context-menu click as a tap.
+
+3. **Unresolved "experiment" runs DOM queries on every tap forever** ([src/main.js](file:///Users/joshduff/git/joshduff.com/projects/tempo/src/main.js#L92-L99))
+   Once `taps_until_label_is_gone` hits `0`, `Math.max(0, 0 - 1)` stays `0`, so every subsequent tap still calls `pad.style.setProperty(...)` and `pad.querySelectorAll('.hint').forEach(...)`. Wrap the whole fade/removal block in `if (taps_until_label_is_gone > 0) { ... }`—and decide whether removing `.hint` from the DOM is actually still needed.
+
+4. **Unbounded O(n) copying and mapping in `steady.js`** ([src/steady.js](file:///Users/joshduff/git/joshduff.com/projects/tempo/src/steady.js#L10-L28))
+   On every tap, `steady.js` copies the entire `intervals` array (`[ ms, ...intervals ]`), reduces it **twice** (for `is_pause` and `bpm`), and maps every interval ever recorded into `{ bpm, weight }` objects—only for `main.js` to throw away everything past index 100 with `.slice(0, INTERVALS_SHOWN)`. Tracking `sum_ms` and `count` separately makes the average O(1) and lets `steady.js` cap its stored display list (or share the cap).
+
+5. **Touchscreen laptops lose the "Click / Spacebar" hint** ([src/style.css](file:///Users/joshduff/git/joshduff.com/projects/tempo/src/style.css#L183-L192))
+   `@media (any-pointer: coarse)` matches Windows touchscreen laptops, Chromebooks, and iPads with a keyboard/trackpad, hiding `"Click / Spacebar"` even when the user is using a mouse and keyboard. `@media (pointer: coarse)` targets touch-primary devices instead (if you want laptops to still see the Spacebar hint).
+
+6. **No keyboard focus indicator on the Live/Steady switch, plus unanchored `position: absolute`** ([src/style.css](file:///Users/joshduff/git/joshduff.com/projects/tempo/src/style.css#L34-L66))
+   - `#algorithm input` has `opacity: 0`, and `#algorithm label` has no `:focus-visible` rule, so tabbing to the radio group gives zero visual feedback. Adding `#algorithm label:has(:focus-visible)` fixes that.
+   - `#algorithm input` uses `position: absolute`, but neither `#algorithm` nor `#algorithm label` has `position: relative`, so screen-reader focus boxes (e.g. VoiceOver) don't align to the label's full rectangle. Adding `position: relative` to `#algorithm label` and `inset: 0` to `#algorithm input` fixes it.
+
+7. **Key/mouse bounce or accidental simultaneous two-finger touch corrupts `steady` mode** ([src/main.js](file:///Users/joshduff/git/joshduff.com/projects/tempo/src/main.js#L78-L80), [src/steady.js](file:///Users/joshduff/git/joshduff.com/projects/tempo/src/steady.js#L16-L23))
+   Only `since_last_tap <= 0` is rejected. A 2ms hardware bounce or two fingers landing 5ms apart produces a 12,000–30,000 BPM interval. If it happens on tap 2, tap 3 immediately triggers `is_pause` and resets; if it happens mid-measurement in `steady` mode, that outlier skews the average permanently. A small floor (e.g. ignoring intervals `< 50ms` / > 1200 BPM) would guard against accidental bounces if you don't need >1200 BPM readings.
+
+8. **Minor layout edge case on very short viewports** ([src/style.css](file:///Users/joshduff/git/joshduff.com/projects/tempo/src/style.css#L79-L83))
+   Because `#bpm` has a `clamp()` floor of `2.5rem` (40px) and `.tempo` has no `overflow: hidden`, in very short windows (~300px tall or less, where `.tempo` shrinks below ~58px), `#bpm` + `.unit` can bleed over `#algorithm` / `#intervals`. Also `.for-touch`/`.for-mouse` use `vh` while `body` uses `dvh` ([src/style.css](file:///Users/joshduff/git/joshduff.com/projects/tempo/src/style.css#L10), [src/style.css](file:///Users/joshduff/git/joshduff.com/projects/tempo/src/style.css#L176-L180)).
+
+9. **Reminder on `build/`** ([package.json](file:///Users/joshduff/git/joshduff.com/projects/tempo/package.json#L7))
+   `build/` is currently an exact copy of `src/`, so remember to run `npm run build` after any edits to `src/`.
+
+---
+
+Want me to apply these cleanups and fixes across `src/` (and rebuild `build/`)? Let me know if you have a preference on the `.hint` removal experiment, `@media (pointer: coarse)`, or a minimum interval bounce floor.
+
+──── USER · 2026-12-10 09:52:44 ────────────────────────────────────────────────
+
+Address all those issues unless I say otherwise: 3. I removed the code 6. That's fine, this UI doesn't need focus indicators 7. No problem, user is expected to let it reset if that happens 8. not a problem, I only care about phone size and larger 9. the wrapper for this project handles this, not an issue
+
+──── Antigravity (Neon) · 2026-12-10 09:53:59 ──────────────────────────────────
+
+Applied the cleanups and fixes across `src/`:
+
+- **[src/main.js](file:///Users/joshduff/git/joshduff.com/projects/tempo/src/main.js)**
+  - Replaced redundant comments with clearer names/logic: `MIN_BPM = 20` → `RESET_AFTER_MS = 60_000 / MIN_BPM`, `PRIMARY_BUTTON = 0`, `MAX_VISIBLE_INTERVALS`, `TAPS_TO_HIDE_HINT` / `--hint-opacity`, and `null` state instead of `-Infinity`.
+  - Separated `waiting` from `bpm === null` in `render(..., { waiting })` so switching algorithms clears cleanly in one call.
+  - Only updates `--hint-opacity` while `taps_until_hint_hidden > 0`.
+  - Ignored modifier+Space shortcuts (`metaKey`, `ctrlKey`, `altKey`) and macOS `Ctrl+click` (`!event.ctrlKey`).
+  - Kept short comments only for the 1.75-beat reset rationale, the Chrome duplicate-timestamp guard, and the iOS Safari zoom workaround.
+
+- **[src/live.js](file:///Users/joshduff/git/joshduff.com/projects/tempo/src/live.js)**
+  - Renamed `INTERVAL_COUNT` → `WINDOW_SIZE` and `intervals` → `intervals_ms`; trimmed comments down to the one-line linear-decay rationale.
+
+- **[src/steady.js](file:///Users/joshduff/git/joshduff.com/projects/tempo/src/steady.js)**
+  - Switched to an O(1) running average (`sum_ms` / `count`) and capped `recent_intervals_ms` at `max_intervals` passed from `main.js`; removed redundant comments.
+
+- **[src/style.css](file:///Users/joshduff/git/joshduff.com/projects/tempo/src/style.css)**
+  - Removed redundant CSS comments, renamed `--strip` → `--bar-height` and `--label-opacity` → `--hint-opacity`, and unified trailing letter-spacing compensation via `--tracking`.
+  - Changed `@media (any-pointer: coarse)` to `@media (pointer: coarse)` so touchscreen laptops still see the `"Click / Spacebar"` hint.
+
+Verified all JS files pass `node --check` and tested both `live.js` and `steady.js` (averaging, windowing/capping, and pause resets).
+
+
+================================================================================
+SESSION 2 of 3, part 2 of 2: Claude Code (Fable 5.2)
+2026-12-10 09:55:55 to 2026-12-10 10:03:03
+Model: claude-fable-5-2
+================================================================================
+
+──── USER · 2026-12-10 09:55:55 ────────────────────────────────────────────────
+
+Check the latest commit, I had Neon review the code and remove unnecessary comments.  See anything you think needs to be changed?
+
+──── Claude Code (Fable 5.2) · 2026-12-10 09:57:09 ─────────────────────────────
+
+The algorithms check out against the committed modules; now a quick browser pass on the changed `main.js` and CSS.
+
+──── Claude Code (Fable 5.2) · 2026-12-10 09:58:03 ─────────────────────────────
+
+Nothing is broken, but the commit changed behaviour in two places beyond removing comments, and one of them touches your iOS zoom fight. I re-ran the algorithm checks and a browser pass against the committed code, and I haven't edited anything.
+
+**Worth confirming**
+
+1. **The faded hint is no longer removed from the page.** Your commit `eec84ce` took the "Tap" / "Click / Spacebar" text out of the DOM once it faded, as one of the double-tap-zoom attempts. That code is gone: after 12 taps both `.hint` spans are still there at opacity 0. It may not matter, since the zoom was never pinned on one change, but if the zoom comes back on the phone this is the first suspect.
+
+2. **`@media (any-pointer: coarse)` became `(pointer: coarse)`.** A touchscreen laptop now shows "Click / Spacebar" instead of "Tap". Phones are unaffected. The old rule deliberately counted any touch screen, so this is only a problem if you wanted that.
+
+**Small cleanup**
+
+3. **The interval list is capped twice.** `steady.js` now trims its list to `max_intervals`, and `render` still slices to the same `MAX_VISIBLE_INTERVALS`. I'd drop the slice in `render` and keep the cap in `steady.js`. The steady average still covers every interval: 500 intervals with the list capped at 100 gave the mean of all 500. `max_intervals` is also passed to live, which ignores it.
+
+**Checked and fine**
+
+- Live still matches the original logic over 120,000 simulated taps.
+- `RESET_AFTER_MS` is still 3000, now written as `60_000 / MIN_BPM`.
+- Swapping `margin-right: -0.2em` for `padding-left: var(--tracking)` keeps the hint and "BPM" centred; I measured both at 0px off.
+- Ignoring ctrl-click and Space with a modifier held are both sensible additions.
+- Spacebar still taps with focus left on a clicked radio button, and the selection doesn't change.
+
+One comment I'd put back is a line on `RESET_AFTER_MS` saying it is the only limit on the gap after the first tap. Without it the next reader will ask the same "do we need both?" question you did.
+
+──── USER · 2026-12-10 10:02:56 ────────────────────────────────────────────────
+
+fix 3
+
+──── Claude Code (Fable 5.2) · 2026-12-10 10:03:03 ─────────────────────────────
+
+Done: `render` in `src/main.js` no longer slices the list, so the only cap is the one in `steady.js`, fed by `MAX_VISIBLE_INTERVALS` through `max_intervals`.
+
+It's a one-line deletion, not committed. I re-ran the module check (steady still lists 100 and averages all 500; live still lists 8) but didn't reopen the page in a browser for this.
