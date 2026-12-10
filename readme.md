@@ -12,4 +12,6 @@ pnpm dev    # serve the site at http://localhost:3000/ and rebuild on changes
 pnpm build  # write the site to public/
 ```
 
+Each folder in [/projects](https://github.com/TehShrike/joshduff.com/tree/master/projects) is a separate project with its own `package.json`, served from a folder of the site.
+
 All content is licensed [WTFPL](http://wtfpl2.com/).

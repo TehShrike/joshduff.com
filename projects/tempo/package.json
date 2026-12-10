@@ -1,0 +1,8 @@
+{
+  "name": "tempo",
+  "private": true,
+  "version": "1.0.0",
+  "scripts": {
+    "build": "rm -rf build && cp -R src build"
+  }
+}

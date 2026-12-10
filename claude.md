@@ -1,0 +1,1 @@
+To add a project, make a folder in `projects/` with a `package.json` whose `build` script writes the finished files to `build/`.  Link its own files with relative URLs, like `./main.js`, because it is not served from the root of the site.  `pnpm dev` does not serve the projects.

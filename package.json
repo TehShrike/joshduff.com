@@ -3,14 +3,14 @@
   "engines": {
     "node": ">=24"
   },
-  "packageManager": "pnpm@12.18.0",
+  "packageManager": "pnpm@12.28.0+sha512.1dbe73bc3b975a92803cb58b5e65e761ac22e60990e6bc5b5d89b73df616eec74aaee5f83290ddd628fec2988fe869fbfb88117f68a2c86c5d125bdab7321369",
   "alias": "joshduff.com",
   "private": true,
   "version": "1.0.0",
   "description": "JoshDuff.com",
   "scripts": {
     "dev": "bongo dev",
-    "build": "bongo build"
+    "build": "pnpm --filter \"./projects/*\" --if-present run build && bongo build && node scripts/copy-projects.mjs"
   },
   "repository": {
     "type": "git",
