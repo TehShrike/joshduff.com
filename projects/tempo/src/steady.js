@@ -1,30 +1,33 @@
-// The steady algorithm: a plain average of every interval since the measurement began.
-// Each tap moves the reading less than the one before it did, so it settles on one number,
-// and it is slow to follow a change of tempo.
+const to_bpm = ms => 60_000 / ms
 
-const to_bpm = ms => 60000 / ms
-
-// Starts a measurement. A gap reset_after_beats times as long as the average interval is a pause and not a beat.
-export default ({ reset_after_beats }) => {
-	// In ms, newest first, every one since the measurement began
-	let intervals = []
-
-	const average_interval = () => intervals.reduce((sum, ms) => sum + ms, 0) / intervals.length
+export default ({ reset_after_beats, max_intervals = Infinity }) => {
+	let sum_ms = 0
+	let count = 0
+	let recent_intervals_ms = []
 
 	return {
-		// Takes the ms between one tap and the next, and returns the reading that main.js shows
 		add_interval: ms => {
-			const is_pause = intervals.length > 0 && ms > average_interval() * reset_after_beats
+			const is_pause = count > 0 && ms > (sum_ms / count) * reset_after_beats
 
-			// The tap that ends a pause is the first of a new measurement, so the old intervals go.
-			// Nothing else ever leaves this average: a pause counted as a beat would be in it for good.
-			intervals = is_pause
-				? []
-				: [ ms, ...intervals ]
+			if (is_pause) {
+				sum_ms = 0
+				count = 0
+				recent_intervals_ms = []
+			} else {
+				sum_ms += ms
+				count += 1
+				recent_intervals_ms.unshift(ms)
+				if (recent_intervals_ms.length > max_intervals) {
+					recent_intervals_ms.length = max_intervals
+				}
+			}
 
 			return {
-				bpm: intervals.length ? to_bpm(average_interval()) : null,
-				intervals: intervals.map(ms => ({ bpm: to_bpm(ms), weight: 1 })),
+				bpm: count > 0 ? to_bpm(sum_ms / count) : null,
+				intervals: recent_intervals_ms.map(interval_ms => ({
+					bpm: to_bpm(interval_ms),
+					weight: 1,
+				})),
 			}
 		},
 	}

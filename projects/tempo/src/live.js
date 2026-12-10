@@ -1,28 +1,18 @@
-// The live algorithm: an average of the last few intervals in which the newer ones count for more,
-// so the reading follows a change of tempo within a few taps.
+const WINDOW_SIZE = 8
 
-// How many of the most recent intervals make up the average.
-// More of them gives a steadier reading that is slower to follow a change of tempo.
-const INTERVAL_COUNT = 8
+// Linear decay instead of halving so the reading doesn't jump with every slightly off tap
+const weight_at = age => WINDOW_SIZE - age
 
-// A straight ramp: the newest interval weighs INTERVAL_COUNT, the next one 1 less, and the oldest that is kept weighs 1.
-// Halving at each step (1/2, 1/4, 1/8...) follows a tempo change sooner, but the last two intervals
-// then make up three quarters of the reading, so it jumps around with every early or late tap.
-// An interval's age is its index in intervals.
-const weight_at = age => INTERVAL_COUNT - age
+const to_bpm = ms => 60_000 / ms
 
-const to_bpm = ms => 60000 / ms
-
-// Starts a measurement. A gap reset_after_beats times as long as the average interval is a pause and not a beat.
 export default ({ reset_after_beats }) => {
-	// In ms, newest first, at most INTERVAL_COUNT of them
-	let intervals = []
+	let intervals_ms = []
 
 	const average_interval = () => {
 		let weighted_sum = 0
 		let total_weight = 0
 
-		intervals.forEach((ms, age) => {
+		intervals_ms.forEach((ms, age) => {
 			weighted_sum += ms * weight_at(age)
 			total_weight += weight_at(age)
 		})
@@ -31,19 +21,17 @@ export default ({ reset_after_beats }) => {
 	}
 
 	return {
-		// Takes the ms between one tap and the next, and returns the reading that main.js shows
 		add_interval: ms => {
-			const is_pause = intervals.length > 0 && ms > average_interval() * reset_after_beats
+			const is_pause = intervals_ms.length > 0 && ms > average_interval() * reset_after_beats
 
-			// The tap that ends a pause is the first of a new measurement, so the old intervals go
-			intervals = is_pause
+			intervals_ms = is_pause
 				? []
-				: [ ms, ...intervals ].slice(0, INTERVAL_COUNT)
+				: [ ms, ...intervals_ms ].slice(0, WINDOW_SIZE)
 
 			return {
-				bpm: intervals.length ? to_bpm(average_interval()) : null,
-				intervals: intervals.map((ms, age) => ({
-					bpm: to_bpm(ms),
+				bpm: intervals_ms.length ? to_bpm(average_interval()) : null,
+				intervals: intervals_ms.map((interval_ms, age) => ({
+					bpm: to_bpm(interval_ms),
 					weight: weight_at(age) / weight_at(0),
 				})),
 			}
