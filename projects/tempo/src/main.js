@@ -38,7 +38,6 @@ const render = ({ bpm, intervals }, { waiting = bpm === null } = {}) => {
 	bpm_output.classList.toggle('waiting', waiting)
 
 	interval_list.innerHTML = intervals
-		.slice(0, MAX_VISIBLE_INTERVALS)
 		.map(interval => `<li style="opacity: ${interval.weight}">${Math.round(interval.bpm)}</li>`)
 		.join('')
 }
