@@ -104,3 +104,9 @@ document.addEventListener('keydown', event => {
 	event.preventDefault()
 	tap(event)
 })
+
+// A quick pair of taps is a double tap, and a phone zooms in on one. touch-action: none in style.css
+// is meant to stop that and did not on a real phone, so this cancels the touch itself, which stops
+// every gesture the browser would make of it. The pointerdown has already fired by then.
+// A listener on document has to ask for passive: false to be allowed to cancel.
+document.addEventListener('touchstart', event => event.preventDefault(), { passive: false })
