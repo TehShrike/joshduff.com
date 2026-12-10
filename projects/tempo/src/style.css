@@ -103,6 +103,13 @@ body {
 	-webkit-tap-highlight-color: transparent;
 }
 
+/* The flash and the label are only for looking at. A touch anywhere in the pad lands on the pad itself,
+   so a phone finds no smaller box inside it to zoom in on at a double tap. */
+#flash,
+.hint {
+	pointer-events: none;
+}
+
 #flash {
 	position: absolute;
 	inset: 0;
