@@ -6,7 +6,7 @@ summary: It's not to improve your innate sense of timing
 
 "Go home and practice playing with a metronome" is frequently thought in the direction of/recommended to newer musicians.  It's good advice, though I suspect often misunderstood.
 
-I get the impression that most folks who haven't played much with others think the goal is to play in perfect time, to maintain a consistent bpm when playing independently, and that this skill will make them better musicians when playing with others.  Consistent tempo is not actually the skill that your bandmates are hoping you will learn.
+Most folks who haven't played much with others think the goal is to play in perfect time, to maintain a consistent bpm when playing independently, and that this skill will make them better musicians when playing with others.  Consistent tempo is not actually the skill that your bandmates are hoping you will learn.
 
 Practicing with a click track is useful because the click track is a cold, unfeeling bandmate who pays no attention to what you are playing.  You either listen carefully and constantly adjust yourself to it, or you drift off.
 
