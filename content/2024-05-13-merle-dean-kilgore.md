@@ -17,7 +17,7 @@ His father was an alcoholic.  Merle never touched alcohol.  His mother had an un
 
 He was a worker.  After he retired, he and his wife volunteered for his church denomination, constructing church buildings in the south during winter and the north during summer. He was a useful carpenter and electrician.
 
-Every spring when they got back, they would visit us a few days later.  He would ask my dad "so, what are we doing?"  He wanted a project to work on.  He helped build a porch, re-run ancient wires, finish our basement, hang sheetrock, insulate and put on a new roof.
+Every spring when they got back, they would visit us a few days later.  He would ask my dad "so, what are we doing?"  He wanted a project to work on.  He helped build a sunroom, re-run ancient wires, finish our basement, hang sheetrock, insulate and put on a new roof.
 
 When he wasn't working on a project, he watched war movies and the history channel from his la-z-boy.
 
